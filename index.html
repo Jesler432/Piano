@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Tiles Clon</title>
+    <link rel="stylesheet" href="style.cs">
+    <style>
+   body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #eee;
+    font-family: sans-serif;
+    /* Evita el zoom/scroll no deseado en móviles */
+    touch-action: manipulation; 
+}
+
+#game-container {
+    width: 100%;
+    max-width: 400px; /* Limita el ancho en pantallas grandes */
+    height: 90vh;
+    overflow: hidden;
+    position: relative;
+    border: 5px solid black;
+    background-color: white;
+}
+
+#tiles-area {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.tile {
+    position: absolute;
+    width: 25%; /* Crea 4 columnas iguales */
+    height: 20vh; /* Altura de la baldosa basada en el viewport */
+    background-color: black;
+    cursor: pointer;
+    box-sizing: border-box;
+    border: 1px solid #333;
+    /* Transición suave para el movimiento, configurada en JS */
+}
+
+/* Las baldosas blancas son el fondo, pero podrías tener elementos para ellas */
+
+#score-display {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 1.5em;
+    color: #333;
+    z-index: 10;
+}
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="tiles-area"></div>
+        <div id="score-display">Puntuación: 0</div>
+    </div>
+
+    <audio id="piano-sound" src="path/to/piano_c4.mp3" preload="auto"></audio> 
+    
+    <script src="script.js"></script>
+
+        <script>
+           const tilesArea = document.getElementById('tiles-area');
+const scoreDisplay = document.getElementById('score-display');
+const pianoSound = document.getElementById('piano-sound');
+
+let score = 0;
+let isGameOver = false;
+let tileSpeed = 2; // Velocidad inicial de movimiento (en píxeles por frame)
+let tileGenerationInterval;
+
+// Función principal para generar una nueva baldosa negra
+function createNewTile() {
+    if (isGameOver) return;
+
+    const newTile = document.createElement('div');
+    newTile.classList.add('tile');
+    
+    // Generar la columna (0, 1, 2, o 3)
+    const column = Math.floor(Math.random() * 4); 
+    
+    // Posicionar en la parte superior, 100% * la columna
+    newTile.style.left = `${column * 25}%`; 
+    newTile.style.top = '-20vh'; // Empieza fuera de la vista
+    
+    tilesArea.appendChild(newTile);
+
+    // Añadir listener para el toque (móvil) o clic (escritorio)
+    newTile.addEventListener('touchstart', handleTileTap, { once: true });
+    newTile.addEventListener('click', handleTileTap, { once: true });
+}
+
+// Lógica al tocar una baldosa
+function handleTileTap(event) {
+    if (isGameOver) return;
+
+    const tile = event.currentTarget;
+    
+    // Reproducir sonido
+    pianoSound.currentTime = 0; // Para permitir clics rápidos
+    pianoSound.play();
+
+    // Eliminar la baldosa y aumentar puntuación
+    tile.removeEventListener('touchstart', handleTileTap);
+    tile.removeEventListener('click', handleTileTap);
+    tile.parentNode.removeChild(tile);
+    score++;
+    scoreDisplay.textContent = `Puntuación: ${score}`;
+    
+    // Aumentar la velocidad cada 10 puntos (opcional)
+    if (score % 10 === 0) {
+        tileSpeed += 0.5;
+        // Podrías ajustar también el intervalo de generación si es necesario
+    }
+
+    event.stopPropagation(); // Previene que el toque afecte a otros elementos
+}
+
+// Bucle de animación para mover las baldosas
+function gameLoop() {
+    if (isGameOver) return;
+
+    const tiles = document.querySelectorAll('.tile');
+    let lost = false;
+
+    tiles.forEach(tile => {
+        // Mover hacia abajo
+        let currentTop = parseFloat(tile.style.top);
+        tile.style.top = `${currentTop + tileSpeed}px`; // Ajusta la unidad a 'px' o 'vh'
+        
+        // Comprobar si ha pasado el límite de la pantalla (fallo)
+        if (currentTop > tilesArea.clientHeight - 50) { 
+            lost = true;
+        }
+    });
+
+    if (lost) {
+        endGame();
+        return;
+    }
+
+    // Usar requestAnimationFrame para un movimiento suave
+    requestAnimationFrame(gameLoop);
+}
+
+// Lógica de fin de juego
+function endGame() {
+    isGameOver = true;
+    clearInterval(tileGenerationInterval);
+    tilesArea.style.backgroundColor = 'red';
+    alert(`¡Juego Terminado! Tu puntuación final es: ${score}`);
+}
+
+// Iniciar el juego
+function startGame() {
+    // Generar baldosas cada 1.5 segundos
+    tileGenerationInterval = setInterval(createNewTile, 1500); 
+    
+    // Iniciar el movimiento
+    gameLoop(); 
+    
+    // Manejar el fallo al tocar el área equivocada (fondo blanco)
+    tilesArea.addEventListener('click', (event) => {
+        if (event.target.id === 'tiles-area') {
+            endGame();
+        }
+    });
+
+    tilesArea.addEventListener('touchstart', (event) => {
+        if (event.target.id === 'tiles-area') {
+            endGame();
+        }
+    });
+}
+
+// Llama a startGame para comenzar el juego
+startGame();
+        </script>
+</body>
+</html>
